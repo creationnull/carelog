@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <title>CareLog — Hospital Expenses</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --content: #f1f5f9;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-fg: #ffffff;
+      --link: #0284c7;
+      --warn: #d97706;
+      --err: #dc2626;
+      --c1: #0ea5e9;
+      --c2: #0f766e;
+      --c3: #8b5cf6;
+      --c4: #2563eb;
+      --c5: #f59e0b;
+      --c6: #ec4899;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --card: #111827;
+        --content: #1e293b;
+        --border: #273244;
+        --fg: #f8fafc;
+        --muted: #94a3b8;
+        --primary: #14b8a6;
+        --primary-fg: #042f2e;
+        --link: #38bdf8;
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--primary); color: var(--primary-fg); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .title { font-size: 16px; font-weight: 700; margin: 0; }
+    .subtitle { font-size: 12px; color: var(--muted); margin: 0; }
+    .actions { display: flex; align-items: center; gap: 8px; }
+    .btn, select, input {
+      font-family: inherit;
+      color: var(--fg);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+    }
+    .btn { height: 36px; padding: 0 12px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:active { transform: scale(0.98); }
+    select { height: 36px; padding: 0 8px; font-size: 12px; font-weight: 600; }
+    .summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 640px) { .summary { grid-template-columns: 1fr 1fr 1.35fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .balance-card { grid-column: span 2; }
+    @media (min-width: 640px) { .balance-card { grid-column: span 1; } }
+    .label-sm { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .stat-val { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 4px; }
+    .progress-bg { width: 100%; height: 8px; border-radius: 99px; background: var(--content); overflow: hidden; margin-top: 8px; }
+    .progress-fill { height: 100%; border-radius: 99px; background: var(--primary); transition: width 0.25s ease; }
+    .main-grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+    @media (min-width: 900px) { .main-grid { grid-template-columns: 5fr 7fr; } }
+    .sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
+    .sec-title { font-size: 14px; font-weight: 700; margin: 0; }
+    .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .cat-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 4px; min-height: 68px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--fg); cursor: pointer; transition: 0.12s ease;
+    }
+    .cat-btn[data-selected="true"] { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 28%, transparent); }
+    .cat-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .cat-name { font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .amount-wrap { position: relative; display: flex; align-items: center; }
+    .currency-prefix { position: absolute; left: 14px; font-size: 18px; font-weight: 700; color: var(--muted); pointer-events: none; }
+    .amount-input {
+      width: 100%; height: 48px; padding: 0 14px 0 34px; font-size: 20px; font-weight: 700;
+      font-variant-numeric: tabular-nums; background: var(--bg);
+    }
+    .amount-input:focus, .text-input:focus, select:focus { border-color: var(--primary); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; margin-bottom: 14px; }
+    .chip { height: 32px; padding: 0 10px; border-radius: 8px; border: none; background: var(--content); color: var(--fg); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .row-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .text-input { width: 100%; height: 40px; padding: 0 12px; font-size: 13px; background: var(--bg); }
+    .submit-btn {
+      width: 100%; height: 48px; border: none; border-radius: 12px; background: var(--primary); color: var(--primary-fg);
+      font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .bar-stack { width: 100%; height: 10px; border-radius: 99px; background: var(--content); overflow: hidden; display: flex; margin-bottom: 12px; }
+    .breakdown-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (min-width: 640px) { .breakdown-grid { grid-template-columns: repeat(4, 1fr); } }
+    .bd-btn {
+      display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--fg); text-align: left; cursor: pointer; min-width: 0;
+    }
+    .bd-btn.active { border-color: var(--primary); background: var(--content); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .search-input { width: 100%; height: 36px; padding: 0 12px; font-size: 13px; background: var(--bg); margin-bottom: 10px; }
+    .exp-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+    .exp-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .exp-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .exp-meta { font-size: 12px; color: var(--muted); }
+    .exp-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .icon-btn { width: 32px; height: 32px; border: none; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .icon-btn:hover { background: var(--content); color: var(--fg); }
+    .icon-btn.del:hover { color: var(--err); }
+    .link-btn { background: none; border: none; color: var(--link); font-size: 12px; font-weight: 600; cursor: pointer; padding: 0; }
+    .bal-actions { display: flex; align-items: center; gap: 10px; }
+    .toast {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 60;
+      display: none; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px;
+      background: var(--card); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0,0,0,0.18); font-size: 12px; font-weight: 600;
+    }
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.5);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .modal-title { margin: 0; font-size: 15px; font-weight: 700; }
+    .field-label { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 6px; }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); border: none; }
+    .neg { color: var(--err); }
+    .pos { color: var(--primary); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <div class="logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 12h12"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>
+        </div>
+        <div>
+          <h1 class="title">CareLog — Hospital Expenses</h1>
+          <p class="subtitle">Works 100% offline · Saved on this phone</p>
+        </div>
+      </div>
+      <div class="actions">
+        <select id="currency-select" aria-label="Currency">
+          <option value="৳">৳ BDT</option>
+          <option value="$">$ USD</option>
+          <option value="₹">₹ INR</option>
+          <option value="€">€ EUR</option>
+          <option value="£">£ GBP</option>
+        </select>
+        <button id="export-csv-btn" type="button" class="btn">Export CSV</button>
+      </div>
+    </header>
+
+    <section class="summary">
+      <div class="card">
+        <div class="label-sm">Total Spent</div>
+        <div id="total-spent" class="stat-val">৳0</div>
+        <div id="total-count" class="label-sm">0 entries</div>
+      </div>
+      <div class="card">
+        <div class="label-sm">Today</div>
+        <div id="today-spent" class="stat-val">৳0</div>
+        <div id="today-count" class="label-sm">0 today</div>
+      </div>
+      <div class="card balance-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span class="label-sm">Remaining Balance</span>
+          <div class="bal-actions">
+            <button id="topup-balance-btn" type="button" class="link-btn hidden">+ Top up</button>
+            <button id="edit-balance-btn" type="button" class="link-btn">Set balance</button>
+          </div>
+        </div>
+        <div id="balance-remaining" class="stat-val">Not set</div>
+        <div id="balance-sub" class="label-sm">Tap "Set balance" to track cash left</div>
+        <div class="progress-bg"><div id="balance-bar" class="progress-fill" style="width:0%"></div></div>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <section class="card">
+        <div class="sec-head">
+          <h2 class="sec-title">Quick Add Expense</h2>
+          <span class="label-sm">Icon &rarr; Amount &rarr; Add</span>
+        </div>
+        <form id="expense-form">
+          <div id="category-grid" class="cat-grid"></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+            <label for="amount-input" class="label-sm">Amount</label>
+            <button id="clear-amount-btn" type="button" class="link-btn" style="color:var(--muted);">Clear</button>
+          </div>
+          <div class="amount-wrap">
+            <span id="input-currency-prefix" class="currency-prefix">৳</span>
+            <input id="amount-input" class="amount-input" type="number" inputmode="decimal" step="any" min="0.01" placeholder="0" required />
+          </div>
+          <div class="chips">
+            <button type="button" class="chip" data-add-amount="100">+100</button>
+            <button type="button" class="chip" data-add-amount="500">+500</button>
+            <button type="button" class="chip" data-add-amount="1000">+1,000</button>
+            <button type="button" class="chip" data-add-amount="5000">+5,000</button>
+          </div>
+          <div class="row-2">
+            <input id="note-input" class="text-input" type="text" maxlength="80" placeholder="Note (e.g. Antibiotics, Blood test)" />
+            <select id="method-select" style="height:40px;">
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+              <option value="Mobile">Mobile Pay</option>
+              <option value="Insurance">Insurance</option>
+            </select>
+          </div>
+          <button type="submit" class="submit-btn">
+            <span id="submit-btn-label">Add Medicine Expense</span>
+          </button>
+        </form>
+      </section>
+
+      <div style="display:flex;flex-direction:column;gap:14px;min-width:0;">
+        <section class="card">
+          <div class="sec-head">
+            <h2 class="sec-title">Where Money Went</h2>
+            <span class="label-sm">Tap to filter</span>
+          </div>
+          <div id="breakdown-bar" class="bar-stack"></div>
+          <div id="breakdown-list" class="breakdown-grid"></div>
+        </section>
+
+        <section class="card">
+          <div class="sec-head">
+            <h2 class="sec-title">Recent Expenses</h2>
+            <div style="display:flex;gap:10px;">
+              <button id="clear-filter-btn" type="button" class="link-btn hidden">Show all</button>
+              <button id="clear-all-btn" type="button" class="link-btn hidden" style="color:var(--err);">Clear all</button>
+            </div>
+          </div>
+          <input id="search-input" class="search-input" type="search" placeholder="Search note, category, or method..." />
+          <div id="expense-list"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">
+    <span id="toast-msg">Expense removed</span>
+    <button id="toast-undo-btn" type="button" class="link-btn hidden">Undo</button>
+  </div>
+
+  <!-- Set Balance Modal -->
+  <div id="balance-modal" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title">Set Total Balance</h3>
+        <button id="close-balance-modal" type="button" class="link-btn" style="color:var(--muted);">Close</button>
+      </div>
+      <p class="label-sm" style="margin:0 0 12px 0;">Enter the total money you have for hospital expenses. Every purchase is automatically deducted from this balance.</p>
+      <label for="balance-input" class="field-label">Total balance (0 to clear)</label>
+      <input id="balance-input" class="text-input" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 50000" style="font-weight:700;" />
+      <div class="modal-foot">
+        <button id="cancel-balance-btn" type="button" class="btn">Cancel</button>
+        <button id="save-balance-btn" type="button" class="btn btn-primary">Save Balance</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Up Balance Modal -->
+  <div id="topup-modal" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title">Add Money to Balance</h3>
+        <button id="close-topup-modal" type="button" class="link-btn" style="color:var(--muted);">Close</button>
+      </div>
+      <label for="topup-input" class="field-label">Amount to add</label>
+      <input id="topup-input" class="text-input" type="number" inputmode="decimal" min="0.01" step="any" placeholder="e.g. 5000" style="font-weight:700;" />
+      <div class="chips" style="margin-bottom:0;">
+        <button type="button" class="chip" data-topup="1000">+1,000</button>
+        <button type="button" class="chip" data-topup="5000">+5,000</button>
+        <button type="button" class="chip" data-topup="10000">+10,000</button>
+      </div>
+      <div class="modal-foot">
+        <button id="cancel-topup-btn" type="button" class="btn">Cancel</button>
+        <button id="save-topup-btn" type="button" class="btn btn-primary">Add to Balance</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Expense Modal -->
+  <div id="edit-modal" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title">Edit Expense</h3>
+        <button id="close-edit-modal" type="button" class="link-btn" style="color:var(--muted);">Close</button>
+      </div>
+      <form id="edit-form">
+        <label class="field-label">Category</label>
+        <div id="edit-category-grid" class="cat-grid" style="margin-bottom:12px;"></div>
+
+        <label for="edit-amount-input" class="field-label">Amount</label>
+        <div class="amount-wrap" style="margin-bottom:12px;">
+          <span id="edit-currency-prefix" class="currency-prefix">৳</span>
+          <input id="edit-amount-input" class="amount-input" type="number" inputmode="decimal" step="any" min="0.01" required />
+        </div>
+
+        <div class="row-2" style="margin-bottom:0;">
+          <div>
+            <label for="edit-note-input" class="field-label">Note</label>
+            <input id="edit-note-input" class="text-input" type="text" maxlength="80" placeholder="Optional note" />
+          </div>
+          <div>
+            <label for="edit-method-select" class="field-label">Paid via</label>
+            <select id="edit-method-select" style="width:100%;height:40px;">
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+              <option value="Mobile">Mobile Pay</option>
+              <option value="Insurance">Insurance</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button id="cancel-edit-btn" type="button" class="btn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'carelog_hospital_expenses_v1';
+      const SETTINGS_KEY = 'carelog_hospital_settings_v1';
+
+      const CATEGORIES = [
+        { id: 'medicine', name: 'Medicine', color: 'var(--c1)', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>' },
+        { id: 'hospital', name: 'Hospital', color: 'var(--c2)', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v4"/><path d="M14 14h-4"/><path d="M14 18h-4"/><path d="M14 8h-4"/><path d="M18 12h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2"/><path d="M18 22V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v18"/></svg>' },
+        { id: 'tests', name: 'Lab & Tests', color: 'var(--c3)', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6l-5 8.5A2 2 0 0 0 6.7 20h10.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M8.5 14h7"/></svg>' },
+        { id: 'doctor', name: 'Doctor', color: 'var(--c4)', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>' },
+        { id: 'transport', name: 'Transport', color: 'var(--c5)', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 10H6"/><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.28a1 1 0 0 0-.684-.948l-1.923-.641a1 1 0 0 1-.578-.502l-1.539-3.076A1 1 0 0 0 16.382 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>' },
+        { id: 'food', name: 'Food', color: 'var(--c6)', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>' },
+        { id: 'supplies', name: 'Supplies', color: 'var(--warn)', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18.2 12.27 2.12-2.12a2.5 2.5 0 0 0-3.54-3.54l-2.12 2.12"/><path d="m5.8 11.73-2.12 2.12a2.5 2.5 0 0 0 3.54 3.54l2.12-2.12"/><rect x="7.5" y="7.5" width="9" height="9" rx="2" transform="rotate(45 12 12)"/></svg>' },
+        { id: 'other', name: 'Other', color: 'var(--muted)', icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>' }
+      ];
+
+      let expenses = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{"currency":"৳","budget":0}');
+      // Support both old `budget` key and new `balance` concept seamlessly
+      if (typeof settings.balance === 'undefined') {
+        settings.balance = Number(settings.budget) || 0;
+      }
+
+      let selectedCategory = 'medicine';
+      let activeFilterCategory = null;
+      let searchQuery = '';
+      let lastDeleted = null;
+      let editingId = null;
+      let editingCategory = 'medicine';
+      let toastTimer = null;
+
+      const el = id => document.getElementById(id);
+      const save = () => {
+        settings.budget = settings.balance;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      };
+      const fmt = n => {
+        const v = Number(n) || 0;
+        const abs = Math.abs(v);
+        const formatted = Number.isInteger(abs) ? abs.toLocaleString() : abs.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return (v < 0 ? '-' : '') + settings.currency + formatted;
+      };
+      const getCat = id => CATEGORIES.find(c => c.id === id) || CATEGORIES[CATEGORIES.length - 1];
+      const esc = s => s.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+      function showToast(msg, withUndo = false) {
+        el('toast-msg').textContent = msg;
+        el('toast-undo-btn').classList.toggle('hidden', !withUndo);
+        el('toast').style.display = 'flex';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el('toast').style.display = 'none'; }, 3500);
+      }
+
+      function renderCatButtons(containerId, activeCatId) {
+        el(containerId).innerHTML = CATEGORIES.map(c => `
+          <button type="button" class="cat-btn" data-cat="${c.id}" data-selected="${c.id === activeCatId}">
+            <span class="cat-icon" style="color:${c.color};background:color-mix(in srgb, ${c.color} 14%, transparent);">${c.icon}</span>
+            <span class="cat-name">${c.name}</span>
+          </button>
+        `).join('');
+      }
+
+      function render() {
+        el('currency-select').value = settings.currency;
+        el('input-currency-prefix').textContent = settings.currency;
+        el('edit-currency-prefix').textContent = settings.currency;
+
+        renderCatButtons('category-grid', selectedCategory);
+        el('submit-btn-label').textContent = `Add ${getCat(selectedCategory).name} Expense`;
+
+        const total = expenses.reduce((s, e) => s + e.amount, 0);
+        const todayStr = new Date().toDateString();
+        const todayItems = expenses.filter(e => new Date(e.createdAt).toDateString() === todayStr);
+        el('total-spent').textContent = fmt(total);
+        el('total-count').textContent = `${expenses.length} ${expenses.length === 1 ? 'entry' : 'entries'}`;
+        el('today-spent').textContent = fmt(todayItems.reduce((s, e) => s + e.amount, 0));
+        el('today-count').textContent = `${todayItems.length} today`;
+
+        // Balance & remaining value
+        const bal = Number(settings.balance) || 0;
+        const remEl = el('balance-remaining');
+        const subEl = el('balance-sub');
+        const barEl = el('balance-bar');
+        if (bal > 0) {
+          const remaining = bal - total;
+          const leftPct = Math.max(0, Math.min(100, Math.round((remaining / bal) * 100)));
+          remEl.textContent = fmt(remaining);
+          remEl.classList.toggle('neg', remaining < 0);
+          remEl.classList.toggle('pos', remaining > 0);
+          subEl.textContent = remaining >= 0
+            ? `From ${fmt(bal)} total · ${fmt(total)} used`
+            : `Short by ${fmt(Math.abs(remaining))} (balance was ${fmt(bal)})`;
+          barEl.style.width = `${leftPct}%`;
+          barEl.style.background = remaining < 0 ? 'var(--err)' : leftPct < 20 ? 'var(--warn)' : 'var(--primary)';
+          el('topup-balance-btn').classList.remove('hidden');
+          el('edit-balance-btn').textContent = 'Edit';
+        } else {
+          remEl.textContent = 'Not set';
+          remEl.classList.remove('neg', 'pos');
+          subEl.textContent = 'Tap "Set balance" to track money left';
+          barEl.style.width = '0%';
+          el('topup-balance-btn').classList.add('hidden');
+          el('edit-balance-btn').textContent = 'Set balance';
+        }
+
+        const byCat = {};
+        CATEGORIES.forEach(c => byCat[c.id] = 0);
+        expenses.forEach(e => byCat[e.category] = (byCat[e.category] || 0) + e.amount);
+
+        el('breakdown-bar').innerHTML = total === 0 ? '' : CATEGORIES.filter(c => byCat[c.id] > 0).map(c =>
+          `<div style="width:${(byCat[c.id] / total) * 100}%;background:${c.color};"></div>`
+        ).join('');
+
+        el('breakdown-list').innerHTML = CATEGORIES.map(c => {
+          const amt = byCat[c.id] || 0;
+          const pct = total > 0 ? Math.round((amt / total) * 100) : 0;
+          return `
+            <button type="button" class="bd-btn ${activeFilterCategory === c.id ? 'active' : ''}" data-filter="${c.id}">
+              <span class="dot" style="background:${c.color};"></span>
+              <div style="min-width:0;">
+                <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name}</div>
+                <div class="label-sm" style="font-variant-numeric:tabular-nums;">${fmt(amt)}${total > 0 ? ` · ${pct}%` : ''}</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        el('clear-filter-btn').classList.toggle('hidden', !activeFilterCategory && !searchQuery);
+        el('clear-all-btn').classList.toggle('hidden', expenses.length === 0);
+
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = expenses.filter(e => {
+          if (activeFilterCategory && e.category !== activeFilterCategory) return false;
+          if (!q) return true;
+          return (e.note || '').toLowerCase().includes(q) || getCat(e.category).name.toLowerCase().includes(q) || (e.method || '').toLowerCase().includes(q);
+        });
+
+        if (expenses.length === 0) {
+          el('expense-list').innerHTML = `<div style="padding:24px 0;text-align:center;color:var(--muted);font-size:13px;">No expenses yet. Tap a category icon, enter amount, and tap Add.</div>`;
+          return;
+        }
+        if (filtered.length === 0) {
+          el('expense-list').innerHTML = `<div style="padding:20px 0;text-align:center;color:var(--muted);font-size:12px;">No matching expenses.</div>`;
+          return;
+        }
+
+        el('expense-list').innerHTML = filtered.map(item => {
+          const cat = getCat(item.category);
+          const d = new Date(item.createdAt);
+          const time = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' · ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+          return `
+            <div class="exp-item">
+              <div class="exp-left">
+                <div class="cat-icon" style="color:${cat.color};background:color-mix(in srgb, ${cat.color} 14%, transparent);flex-shrink:0;">${cat.icon}</div>
+                <div style="min-width:0;">
+                  <div class="exp-title">${item.note ? esc(item.note) : cat.name}</div>
+                  <div class="exp-meta">${cat.name} · ${esc(item.method || 'Cash')} · ${time}</div>
+                </div>
+              </div>
+              <div class="exp-right">
+                <strong style="font-variant-numeric:tabular-nums;margin-right:4px;">${fmt(item.amount)}</strong>
+                <button type="button" class="icon-btn" data-edit="${item.id}" aria-label="Edit expense" title="Edit">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+                <button type="button" class="icon-btn del" data-del="${item.id}" aria-label="Delete expense" title="Delete">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Quick add form events
+      el('category-grid').addEventListener('click', e => {
+        const b = e.target.closest('[data-cat]');
+        if (!b) return;
+        selectedCategory = b.dataset.cat;
+        render();
+        el('amount-input').focus();
+      });
+
+      document.querySelectorAll('.chip[data-add-amount]').forEach(b => b.addEventListener('click', () => {
+        el('amount-input').value = (Number(el('amount-input').value) || 0) + Number(b.dataset.addAmount);
+        el('amount-input').focus();
+      }));
+
+      el('clear-amount-btn').addEventListener('click', () => { el('amount-input').value = ''; el('amount-input').focus(); });
+
+      el('expense-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const amount = parseFloat(el('amount-input').value);
+        if (!amount || amount <= 0) return;
+        expenses.unshift({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), category: selectedCategory, amount, note: el('note-input').value.trim(), method: el('method-select').value, createdAt: new Date().toISOString() });
+        save();
+        el('amount-input').value = '';
+        el('note-input').value = '';
+        render();
+        if (settings.balance > 0) {
+          const total = expenses.reduce((s, x) => s + x.amount, 0);
+          showToast(`Added! Remaining: ${fmt(settings.balance - total)}`);
+        } else {
+          showToast('Expense added');
+        }
+      });
+
+      // Breakdown & search events
+      el('breakdown-list').addEventListener('click', e => {
+        const b = e.target.closest('[data-filter]');
+        if (!b) return;
+        activeFilterCategory = activeFilterCategory === b.dataset.filter ? null : b.dataset.filter;
+        render();
+      });
+
+      el('clear-filter-btn').addEventListener('click', () => { activeFilterCategory = null; searchQuery = ''; el('search-input').value = ''; render(); });
+      el('search-input').addEventListener('input', e => { searchQuery = e.target.value; render(); });
+
+      // List edit & delete
+      el('expense-list').addEventListener('click', e => {
+        const editBtn = e.target.closest('[data-edit]');
+        if (editBtn) {
+          const item = expenses.find(x => x.id === editBtn.dataset.edit);
+          if (!item) return;
+          editingId = item.id;
+          editingCategory = item.category;
+          renderCatButtons('edit-category-grid', editingCategory);
+          el('edit-amount-input').value = item.amount;
+          el('edit-note-input').value = item.note || '';
+          el('edit-method-select').value = item.method || 'Cash';
+          el('edit-modal').style.display = 'flex';
+          el('edit-amount-input').focus();
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-del]');
+        if (!delBtn) return;
+        const idx = expenses.findIndex(x => x.id === delBtn.dataset.del);
+        if (idx === -1) return;
+        lastDeleted = { item: expenses[idx], idx };
+        expenses.splice(idx, 1);
+        save();
+        render();
+        showToast('Expense removed', true);
+      });
+
+      // Edit modal events
+      el('edit-category-grid').addEventListener('click', e => {
+        const b = e.target.closest('[data-cat]');
+        if (!b) return;
+        editingCategory = b.dataset.cat;
+        renderCatButtons('edit-category-grid', editingCategory);
+      });
+
+      const closeEditModal = () => { editingId = null; el('edit-modal').style.display = 'none'; };
+      el('close-edit-modal').addEventListener('click', closeEditModal);
+      el('cancel-edit-btn').addEventListener('click', closeEditModal);
+
+      el('edit-form').addEventListener('submit', e => {
+        e.preventDefault();
+        if (!editingId) return;
+        const newAmount = parseFloat(el('edit-amount-input').value);
+        if (!newAmount || newAmount <= 0) return;
+        const item = expenses.find(x => x.id === editingId);
+        if (item) {
+          item.category = editingCategory;
+          item.amount = newAmount;
+          item.note = el('edit-note-input').value.trim();
+          item.method = el('edit-method-select').value;
+          save();
+          render();
+          showToast('Expense updated');
+        }
+        closeEditModal();
+      });
+
+      // Undo delete
+      el('toast-undo-btn').addEventListener('click', () => {
+        if (!lastDeleted) return;
+        expenses.splice(lastDeleted.idx, 0, lastDeleted.item);
+        lastDeleted = null;
+        save();
+        render();
+        el('toast').style.display = 'none';
+      });
+
+      el('clear-all-btn').addEventListener('click', () => {
+        if (confirm('Clear all logged expenses?')) { expenses = []; activeFilterCategory = null; save(); render(); }
+      });
+
+      el('currency-select').addEventListener('change', e => { settings.currency = e.target.value; save(); render(); });
+
+      // Balance modal events
+      const closeBalModal = () => { el('balance-modal').style.display = 'none'; };
+      el('edit-balance-btn').addEventListener('click', () => {
+        el('balance-input').value = settings.balance || '';
+        el('balance-modal').style.display = 'flex';
+        el('balance-input').focus();
+      });
+      el('close-balance-modal').addEventListener('click', closeBalModal);
+      el('cancel-balance-btn').addEventListener('click', closeBalModal);
+      el('save-balance-btn').addEventListener('click', () => {
+        settings.balance = Math.max(0, parseFloat(el('balance-input').value) || 0);
+        save();
+        render();
+        closeBalModal();
+        showToast(settings.balance > 0 ? `Balance set to ${fmt(settings.balance)}` : 'Balance cleared');
+      });
+
+      // Top up balance modal events
+      const closeTopupModal = () => { el('topup-modal').style.display = 'none'; };
+      el('topup-balance-btn').addEventListener('click', () => {
+        el('topup-input').value = '';
+        el('topup-modal').style.display = 'flex';
+        el('topup-input').focus();
+      });
+      document.querySelectorAll('.chip[data-topup]').forEach(b => b.addEventListener('click', () => {
+        el('topup-input').value = (Number(el('topup-input').value) || 0) + Number(b.dataset.topup);
+        el('topup-input').focus();
+      }));
+      el('close-topup-modal').addEventListener('click', closeTopupModal);
+      el('cancel-topup-btn').addEventListener('click', closeTopupModal);
+      el('save-topup-btn').addEventListener('click', () => {
+        const add = parseFloat(el('topup-input').value) || 0;
+        if (add <= 0) return;
+        settings.balance = (Number(settings.balance) || 0) + add;
+        save();
+        render();
+        closeTopupModal();
+        showToast(`Added ${fmt(add)} to balance`);
+      });
+
+      // Export CSV
+      el('export-csv-btn').addEventListener('click', () => {
+        if (!expenses.length) return;
+        const rows = [['Date', 'Time', 'Category', 'Note', 'Method', `Amount (${settings.currency})`].join(',')];
+        expenses.forEach(e => {
+          const d = new Date(e.createdAt);
+          rows.push([d.toLocaleDateString(), d.toLocaleTimeString(), getCat(e.category).name, `"${(e.note || '').replace(/"/g, '""')}"`, e.method || 'Cash', e.amount].join(','));
+        });
+        if (settings.balance > 0) {
+          const total = expenses.reduce((s, e) => s + e.amount, 0);
+          rows.push('');
+          rows.push(`Total Balance,,,,,${settings.balance}`);
+          rows.push(`Total Spent,,,,,${total}`);
+          rows.push(`Remaining Balance,,,,,${settings.balance - total}`);
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' }));
+        a.download = `hospital-expenses-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+      });
+
+      render();
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
